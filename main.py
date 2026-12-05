@@ -1,11 +1,20 @@
 import os
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from supabase import create_client, Client
 
 app = FastAPI()
 
-# Initialize Supabase client using Render environment variables
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://nethrifthub.vercel.app"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Initialize Supabase client using Render env variables
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 
@@ -20,9 +29,7 @@ def serve_storefront():
 def get_products():
     if not supabase:
         raise HTTPException(status_code=500, detail="Supabase client not initialized")
-    
     try:
-        # Assumes your Supabase table is named 'products'
         response = supabase.table("products").select("*").execute()
         return response.data
     except Exception as e:
