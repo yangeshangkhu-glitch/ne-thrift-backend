@@ -137,7 +137,7 @@
         <button data-category="Bottoms" class="cat-btn bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-neutral-600 font-medium text-xs px-4 py-1.5 rounded-full transition whitespace-nowrap">
           Bottoms & Denim
         </button>
-        <button data-category="Footwear" class="cat-btn bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-neutral-600 font-medium text-xs px-4 py-1.5 rounded-full transition whitespace-nowrap">
+        <button data-category="Footwear" class="cat-btn bg-neutral-950/70 border border-neutral-800 hover:border-neutral-600 font-medium text-xs px-4 py-1.5 rounded-full transition whitespace-nowrap">
           Sneakers & Kicks
         </button>
       </div>
@@ -256,7 +256,7 @@
         price: 3499,
         shipping_included: 'Free Shipping',
         condition: '9/10 Vintage Fade',
-        image_url: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=900&q=80',
+        image_urls: ['https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=900&q=80'],
         seller_name: 'Yang (NE Archive)',
         instagram_handle: '@nethrift.in',
         whatsapp_number: '919876543210'
@@ -273,7 +273,7 @@
         price: 1899,
         shipping_included: '+ ₹99 Shipping',
         condition: '9.5/10 Like New',
-        image_url: 'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=900&q=80',
+        image_urls: ['https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=900&q=80'],
         seller_name: 'Kohima Vintage',
         instagram_handle: '@kohimavintage',
         whatsapp_number: '919876543210'
@@ -290,7 +290,7 @@
         price: 1199,
         shipping_included: 'Free Shipping',
         condition: '10/10 Deadstock',
-        image_url: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=900&q=80',
+        image_urls: ['https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=900&q=80'],
         seller_name: 'Dimapur Drops',
         instagram_handle: '@dimapurdrops',
         whatsapp_number: '919876543210'
@@ -379,7 +379,7 @@
       }
 
       productGrid.innerHTML = filtered.map((item, idx) => {
-        const imgUrl = extractImageUrl(item.image_url);
+        const imgUrl = extractImageUrl(item.image_urls ?? item.image_url);
         const priceFormatted = item.price ? `₹${Number(item.price).toLocaleString('en-IN')}` : '₹—';
         const badgeSize = item.size || (item.shoe_size ? `UK ${item.shoe_size}` : 'OS');
         const condition = item.condition || 'Verified Thrift';
@@ -449,7 +449,7 @@
       const item = (window._currentFiltered || allProducts)[index];
       if (!item) return;
 
-      document.getElementById('modal-image').src = extractImageUrl(item.image_url);
+      document.getElementById('modal-image').src = extractImageUrl(item.image_urls ?? item.image_url);
       document.getElementById('modal-condition').textContent = item.condition || 'Verified Thrift';
       document.getElementById('modal-category').textContent = item.category || 'Streetwear';
       document.getElementById('modal-title').textContent = item.product_title || 'Untitled Piece';
@@ -499,24 +499,45 @@
       document.getElementById('product-modal').classList.add('hidden');
     }
 
-    // Helper: Handle Tally array/JSON or plain URL in image_url
+    const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80';
+
     function extractImageUrl(raw) {
-      if (!raw) return 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80';
+      if (!raw) return PLACEHOLDER_IMAGE;
+
+      if (Array.isArray(raw)) {
+        const first = raw[0];
+        if (typeof first === 'string' && first.trim()) return first.trim();
+        if (first && typeof first === 'object' && first.url) return String(first.url).trim();
+        return PLACEHOLDER_IMAGE;
+      }
+
       if (typeof raw === 'string') {
         const trimmed = raw.trim();
+        if (!trimmed) return PLACEHOLDER_IMAGE;
+
         if (trimmed.startsWith('[')) {
           try {
             const parsed = JSON.parse(trimmed);
-            if (Array.isArray(parsed) && parsed[0]?.url) return parsed[0].url;
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              const first = parsed[0];
+              if (typeof first === 'string' && first.trim()) return first.trim();
+              if (first && typeof first === 'object' && first.url) return String(first.url).trim();
+            }
           } catch (e) {}
         }
+
         return trimmed;
       }
-      if (Array.isArray(raw) && raw[0]?.url) return raw[0].url;
-      return 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80';
+
+      if (typeof raw === 'object' && raw !== null && raw.url) {
+        return String(raw.url).trim();
+      }
+
+      return PLACEHOLDER_IMAGE;
     }
 
     function escapeHtml(str) {
+      if (typeof str !== 'string') return '';
       return str.replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
